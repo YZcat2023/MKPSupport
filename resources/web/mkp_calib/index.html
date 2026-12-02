@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MKPSupport 校准</title>
+<link rel="stylesheet" href="calib.css?v=14">
+</head>
+<body>
+<div class="app">
+  <header class="head">
+    <div class="head-text">
+      <h1 class="title" id="title">校准</h1>
+      <p class="subtitle" id="subtitle"></p>
+    </div>
+    <div class="chip" id="chip" hidden></div>
+  </header>
+
+  <main class="body">
+    <section class="board">
+      <div class="board-frame">
+        <svg id="plate" class="plate" xmlns="http://www.w3.org/2000/svg"
+             preserveAspectRatio="xMidYMid meet" role="img"></svg>
+      </div>
+      <p class="legend" id="legend"></p>
+    </section>
+
+    <aside class="panel">
+      <!-- 第一页：步进设置（右侧） -->
+      <div class="panel-setup" id="panelSetup">
+        <div class="steps" id="stepRows"></div>
+        <p class="hint" id="hint"></p>
+      </div>
+
+      <!-- 第二页：读数 + 说明（右侧） -->
+      <div class="panel-select" id="panelSelect" hidden>
+        <dl class="readings" id="readings"></dl>
+        <div class="tips" id="tips"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span class="status" id="status"></span>
+    <div class="split" id="mainSplit">
+      <button type="button" class="btn primary caret seg-left" id="mainMenuBtn"><svg class="glyph" viewBox="0 0 20 11" aria-hidden="true"><path d="M2.5 2 L10 8 L17.5 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="btn primary big seg-right" id="mainBtn">开始切片 →</button>
+      <div class="menu" id="mainMenu" hidden>
+        <button type="button" data-act="export">导出 G-code 文件</button>
+      </div>
+    </div>
+    <button type="button" class="btn ghost" id="revert" hidden>返回</button>
+    <button type="button" class="btn primary" id="save" hidden>保存</button>
+  </footer>
+</div>
+
+<script src="plate-data.js?v=14"></script>
+<script src="calib.js?v=14"></script>
+</body>
+</html>

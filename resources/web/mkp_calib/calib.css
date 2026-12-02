@@ -1,0 +1,405 @@
+/* MKPSupport Orca - calibration dialog (XY / Z), two pages sharing the head + plate.
+ * Page 1: left = static plate preview, right = step inputs, footer = start slice.
+ * Page 2: left = interactive plate, right = readings + tips, footer = print / back / save.
+ * Plate colours come from plate-data.js THEMES -> --calib-* custom properties. */
+
+/* .app is display:flex, which would otherwise beat the browser's [hidden] rule. */
+[hidden] { display: none !important; }
+
+:root {
+  --bg: #f5f5f7;
+  --card: #ffffff;
+  --line: #d2d2d7;
+  --text: #1c1c1e;
+  --muted: #6e6e73;
+  --accent: #0a84ff;
+  --accent-press: #0060df;
+  --ok: #1f9d55;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 12px;
+  gap: 10px;
+}
+
+/* ---- header ---- */
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+}
+.title { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: .2px; }
+.subtitle { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+.chip {
+  flex: none;
+  font-size: 11px;
+  color: var(--muted);
+  background: #ececf0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  max-width: 55%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chip[hidden] { display: none; }
+
+/* ---- body ---- */
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: 14px;
+}
+.board {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.board-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.plate {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: var(--calib-bg, #fbfcfd);
+  border-radius: 8px;
+}
+.plate.static { cursor: default; }
+.legend:empty { display: none; }
+.legend { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.4; min-height: 0; }
+
+/* ---- plate geometry ---- */
+.plate path { pointer-events: none; }
+.plate .role-plate {
+  fill: var(--calib-plate-fill, #e6e6e6);
+  stroke: var(--calib-plate-stroke, #c6c6c8);
+  stroke-width: var(--calib-plate-width, 0);
+}
+.plate .role-pad {
+  fill: var(--calib-pad-fill, #f7f7f9);
+  stroke: var(--calib-pad-stroke, #aeaeb2);
+  stroke-width: var(--calib-pad-width, .18);
+}
+.plate .role-mark {
+  fill: var(--calib-mark-fill, #8e8e93);
+  stroke: var(--calib-mark-stroke, #00000000);
+  stroke-width: var(--calib-mark-width, 0);
+}
+.plate .role-glyph {
+  fill: var(--calib-glyph-fill, #1c1c1e);
+  stroke: var(--calib-glyph-stroke, #00000000);
+  stroke-width: var(--calib-glyph-width, 0);
+}
+.plate .hit { fill: transparent; stroke: none; cursor: pointer; }
+.plate .role-mark.hov,
+.plate .role-pad.hov {
+  fill: var(--calib-hover-fill, #b0b0b5);
+  stroke: var(--calib-hover-stroke, #00000000);
+  stroke-width: var(--calib-hover-width, 0);
+}
+.plate .role-mark.sel,
+.plate .role-pad.sel {
+  fill: var(--calib-sel-fill, #5c5c5c);
+  stroke: var(--calib-sel-stroke, #545454);
+  stroke-width: var(--calib-sel-width, 0);
+}
+.plate .hit[data-on="1"] { fill: transparent; stroke: none; }
+
+/* Page 1 (static preview) must never look like something is picked: even if a stale
+ * script or a leftover state still carries a .sel class, the black selection colour
+ * is dropped and the normal grey/white fill wins. */
+.plate.static .role-mark.sel,
+.plate.static .role-mark.hov {
+  fill: var(--calib-mark-fill, #8e8e93);
+  stroke: var(--calib-mark-stroke, #00000000);
+  stroke-width: var(--calib-mark-width, 0);
+}
+.plate.static .role-pad.sel,
+.plate.static .role-pad.hov {
+  fill: var(--calib-pad-fill, #f7f7f9);
+  stroke: var(--calib-pad-stroke, #aeaeb2);
+  stroke-width: var(--calib-pad-width, .18);
+}
+
+/* ---- right panel ---- */
+.panel {
+  flex: 0 0 318px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* page 1: step inputs */
+.panel-setup {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+}
+.steps { display: flex; flex-direction: column; gap: 10px; }
+.step-row { display: flex; align-items: center; gap: 10px; }
+.step-row label { width: 58px; font-size: 13px; color: var(--muted); }
+.step-row input {
+  width: 96px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 2px 4px;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+.step-row input:focus { border-bottom-color: var(--accent); }
+.step-row .unit { font-size: 12px; color: var(--muted); }
+.hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre-line;
+}
+
+/* page 2: readings + tips */
+.panel-select {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.readings {
+  margin: 0;
+  padding: 6px 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  flex: none;
+}
+.axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.axis + .axis { border-top: 1px solid #f0f0f3; }
+.axis-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.axis-label b { font-weight: 600; color: var(--text); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; flex: none; }
+.axis[data-changed="1"] .dot { background: var(--accent); }
+.from {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 0;
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}
+.from[data-act="revert"] { cursor: pointer; color: var(--accent); }
+.from[data-act="revert"]:hover { text-decoration: underline; }
+.field { display: flex; align-items: baseline; gap: 4px; }
+.field input {
+  width: 74px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  text-align: right;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  padding: 1px 2px;
+  outline: none;
+}
+.field input:hover { border-bottom-color: #d0d0d5; }
+.field input:focus { border-bottom-color: var(--accent); }
+.unit { font-size: 12px; color: var(--muted); }
+
+.tips {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #3a3a3c;
+  padding: 0 2px;
+}
+.tips p { margin: 0 0 7px; }
+.tips p:last-child { margin-bottom: 0; }
+.tips b { color: var(--text); font-weight: 600; }
+
+/* ---- footer ---- */
+.foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.status { flex: 1 1 auto; font-size: 12px; color: var(--muted); }
+.status[data-tone="ok"] { color: var(--ok); }
+.status[data-tone="err"] { color: #d70015; }
+.split {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+  border-radius: 8px;
+  overflow: visible;
+}
+.menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  min-width: 176px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.14);
+  padding: 6px;
+  z-index: 10;
+}
+.menu[hidden] { display: none; }
+.menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.menu button:hover { background: #eef4ff; }
+
+.btn {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 16px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover { border-color: #b8b8bf; }
+.btn.ghost { color: var(--muted); }
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.btn.primary:hover { background: var(--accent-press); border-color: var(--accent-press); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.big { font-size: 14px; padding: 9px 20px; }
+.split .seg-left {
+  border-radius: 8px 0 0 8px;
+  border-right: 1px solid rgba(255,255,255,.35);
+  padding-right: 16px;
+}
+.split .seg-right {
+  border-radius: 0 8px 8px 0;
+  padding: 9px 10px;
+  font-size: 11px;
+}
+.split .seg-left:only-child { border-radius: 8px; border-right: 0; }
+
+/* ---- split pill: caret segment on the left, label on the right, joined ---- */
+.split { border-radius: 999px; gap: 0; }
+.split .btn { border-radius: 0; }
+.split .btn.big { flex: none; }
+.split #mainMenuBtn.seg-left {
+  border-radius: 999px 0 0 999px;
+  border-right: 1px solid rgba(255,255,255,.38);
+  padding: 0 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+}
+.split #mainMenuBtn .glyph {
+  display: block;
+  width: 16px;
+  height: 9px;
+}
+.split #mainBtn.seg-right {
+  border-radius: 0 999px 999px 0;
+  padding: 9px 22px 9px 16px;
+}
+
+/* one button, not two: the pill itself carries the fill and the border, the caret is
+ * just a hit area inside it. 开始切片 -> 打印 is the same single control. */
+.split {
+  background: #5aa8fa;
+  border: 1px solid #5aa8fa;
+  border-radius: 999px;
+  transition: background .12s ease;
+}
+.split:hover { background: #4a9bf5; border-color: #4a9bf5; }
+.split .btn.primary,
+.split .btn.primary:hover {
+  background: transparent;
+  border-color: transparent;
+  color: #fff;
+}
+.split .btn.primary:hover { background: rgba(255,255,255,.10); }
+.split #mainMenuBtn.seg-left {
+  border-right: 0;
+  padding: 0 4px 0 13px;
+  border-radius: 999px 0 0 999px;
+}
+.split #mainBtn.seg-right {
+  padding: 9px 20px 9px 7px;
+  border-radius: 0 999px 999px 0;
+}
