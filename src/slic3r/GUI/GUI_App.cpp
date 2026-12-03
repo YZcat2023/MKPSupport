@@ -334,6 +334,99 @@ struct StaticBambuLib
 namespace Slic3r {
 namespace GUI {
 
+// MKP: the machine preset a MKP process preset belongs to, derived from the
+// preset's own name; empty for presets that are not ours.
+static std::string mkp_process_target_printer(const std::string &preset_name)
+{
+    static const std::pair<const char *, const char *> targets[] = {
+        { "MKPProcess A1",             "Bambu Lab A1 标准版 0.4 nozzle" },
+        { "MKPProcess A1 快拆版",      "Bambu Lab A1 快拆版 0.4 nozzle" },
+        { "MKPProcess A1 mini",        "Bambu Lab A1 mini 标准版 0.4 nozzle" },
+        { "MKPProcess A1 mini 快拆版", "Bambu Lab A1 mini 快拆版 0.4 nozzle" },
+        { "MKPProcess P1P",            "Bambu Lab P1P 标准版 0.4 nozzle" },
+        { "MKPProcess P1S",            "Bambu Lab P1S 标准版 0.4 nozzle" },
+        { "MKPProcess X1",             "Bambu Lab X1 标准版 0.4 nozzle" },
+        { "MKPProcess X1 Carbon",      "Bambu Lab X1 Carbon 标准版 0.4 nozzle" },
+        { "MKPProcess Klipper",        "MKP Klipper 0.4 nozzle" },
+    };
+    for (const auto &target : targets)
+        if (preset_name == target.first)
+            return target.second;
+    return std::string();
+}
+
+// MKP: older builds wrote compatible_printers without the machine preset's
+// suffix ("Bambu Lab A1" or "Bambu Lab A1 0.4 nozzle"), so the preset matched
+// no installed machine. Rewrite only that field; the preset's other values,
+// including the user's edits, are left untouched.
+static void migrate_mkp_process_preset(const fs::path &file)
+{
+    try {
+        boost::nowide::ifstream ifs(file.string(), std::ios::binary);
+        if (! ifs.is_open())
+            return;
+        json j = json::parse(std::string{ std::istreambuf_iterator<char>(ifs), std::istreambuf_iterator<char>() });
+        const std::string target = mkp_process_target_printer(j.value("name", std::string()));
+        if (target.empty())
+            return;
+        auto it = j.find("compatible_printers");
+        if (it == j.end() || ! it->is_array() || it->size() != 1 || ! it->front().is_string())
+            return;
+        const std::string current = it->front().get<std::string>();
+        if (current == target)
+            return;
+        std::string base = target.substr(0, target.rfind(" 0.4 nozzle"));
+        std::string official = base;
+        boost::algorithm::erase_first(official, " 标准版");
+        boost::algorithm::erase_first(official, " 快拆版");
+        // The generic Klipper machine was called MyKlipper before it moved to MKPSupport.
+        if (official == "MKP Klipper")
+            official = "MyKlipper";
+        if (current != base && current != base + " 0.4 nozzle" &&
+            current != official && current != official + " 0.4 nozzle")
+            return;
+        it->front() = target;
+        if (const auto ec = write_file_atomically(file.string(), j.dump(4) + "\n", true))
+            throw std::runtime_error(ec.message());
+        BOOST_LOG_TRIVIAL(info) << "MKP: fixed compatible printers of " << file.string();
+    } catch (const std::exception &e) {
+        BOOST_LOG_TRIVIAL(warning) << "MKP: cannot migrate " << file.string() << ": " << e.what();
+    }
+}
+
+// MKP: copy bundled MKP process presets into the user profile folder on startup.
+// Existing presets are never overwritten, so user-edited values survive.
+static void seed_mkp_process_presets()
+{
+    boost::system::error_code ec;
+    const fs::path src_dir = fs::path(Slic3r::resources_dir()) / "profiles" / "MKPSupport" / "process_seed";
+    if (! fs::is_directory(src_dir, ec))
+        return;
+    const fs::path dst_dir = fs::path(Slic3r::data_dir()) / PRESET_USER_DIR / DEFAULT_USER_FOLDER_NAME / PRESET_PRINT_NAME;
+    if (! fs::is_directory(dst_dir, ec))
+        fs::create_directories(dst_dir, ec);
+    if (ec) {
+        BOOST_LOG_TRIVIAL(warning) << "MKP: cannot create user process folder " << dst_dir.string() << ": " << ec.message();
+        return;
+    }
+    for (fs::directory_iterator it(src_dir, ec), end; ! ec && it != end; it.increment(ec)) {
+        const fs::path &src = it->path();
+        if (! fs::is_regular_file(src, ec) || src.extension() != ".json")
+            continue;
+        const fs::path dst = dst_dir / src.filename();
+        if (fs::exists(dst, ec)) {
+            // Bring an older copy's printer list up to the current names.
+            migrate_mkp_process_preset(dst);
+            continue;
+        }
+        boost::system::error_code copy_ec;
+        fs::copy_file(src, dst, fs::copy_options::none, copy_ec);
+        if (copy_ec)
+            BOOST_LOG_TRIVIAL(warning) << "MKP: failed to seed process preset " << dst.string() << ": " << copy_ec.message();
+        else
+            BOOST_LOG_TRIVIAL(info) << "MKP: seeded process preset " << dst.string();
+    }
+}
 class MainFrame;
 
 // The OrcaCloud agent behind the shared NetworkAgent, or null when networking/OrcaCloud is not
@@ -1130,7 +1223,6 @@ void GUI_App::post_init()
     // Neither wxShowEvent nor wxWindowCreateEvent work reliably.
     if (this->preset_updater) { // G-Code Viewer does not initialize preset_updater.
         CallAfter([this] {
-            bool cw_showed = this->config_wizard_startup();
 
             if (!app_config->get_stealth_mode()) {
                 std::string http_url = get_http_url(app_config->get_country_code());
@@ -1140,6 +1232,7 @@ void GUI_App::post_init()
                 this->preset_updater->sync(http_url, language, network_ver, sys_preset ? preset_bundle : nullptr);
             }
 
+            bool cw_showed = this->config_wizard_startup();
             this->check_new_version_sf();
             if (!cw_showed)
                 this->check_legacy_user_filament_presets(false);
@@ -3713,6 +3806,8 @@ bool GUI_App::on_init_inner()
     // Let the libslic3r know the callback, which will translate messages on demand.
     // Installed before the presets load so that their load errors are translated too.
     Slic3r::I18N::set_translate_callback(libslic3r_translate_callback);
+
+    seed_mkp_process_presets();
 
     //if (loaded_preset_result != 0) {
         try {

@@ -1014,7 +1014,12 @@ VendorType PresetBundle::get_current_vendor_type()
     }
     if (!vendor_name.empty())
     {
-        if(vendor_name.compare("BBL") == 0)
+        // MKP: our machines are Bambu Lab hardware, so they need the same vendor
+        // handling (device page, network, AMS) as BBL.
+        // MKP: our Bambu Lab based machines need the BBL vendor handling; the
+        // generic Klipper one does not (it is not a Bambu Lab printer).
+        if(vendor_name.compare("BBL") == 0 ||
+           (vendor_name.compare("MKPSupport") == 0 && printer_model->value != "MKP Klipper"))
             t = VendorType::Marlin_BBL;
         
         if(vendor_name.compare("Qidi") == 0)

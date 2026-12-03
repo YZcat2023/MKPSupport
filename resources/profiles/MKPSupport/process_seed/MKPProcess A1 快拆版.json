@@ -1,0 +1,18 @@
+{
+    "type": "process",
+    "name": "MKPProcess A1 快拆版",
+    "inherits": "0.20mm Standard @BBL A1",
+    "from": "User",
+    "is_custom_defined": "0",
+    "version": "1.0.0.0",
+    "compatible_printers": [
+        "Bambu Lab A1 快拆版 0.4 nozzle"
+    ],
+    "glue_enabled": "1",
+    "glue_speed": "69.0",
+    "glue_offset_x": "-0.7",
+    "glue_offset_y": "26.3",
+    "glue_offset_z": "3.6",
+    "glue_grab_gcode": ";CustomLock\r\n;A1\r\nG92 E0\r\nG1 E-10 F1800\r\nG92 E0\r\nL801\r\nM204 S10000\r\nG1 X256 F42000\r\nG1 X261 F10000\r\nG1 X266 F10000\r\nG1 X256 F42000\r\nG1 F42000\r\n",
+    "glue_release_gcode": ";CustomRetract\r\nM106 S[AUTO]\r\nG1 X256 F42000\r\nG1 X261 F10000\r\nG1 X271 F10000\r\nG1 X256 F5000\r\nG1 F42000\r\nL802\r\nG92 E0\r\nG1 E10.5 F1000\r\nG92 E0\r\nG1 F30000\r\n"
+}

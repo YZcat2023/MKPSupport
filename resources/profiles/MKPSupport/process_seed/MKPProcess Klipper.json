@@ -1,0 +1,18 @@
+{
+    "type": "process",
+    "name": "MKPProcess Klipper",
+    "inherits": "0.20mm Standard @MyKlipper",
+    "from": "User",
+    "is_custom_defined": "0",
+    "version": "1.0.0.0",
+    "compatible_printers": [
+        "MKP Klipper 0.4 nozzle"
+    ],
+    "glue_enabled": "1",
+    "glue_speed": "20.0",
+    "glue_offset_x": "-0.95",
+    "glue_offset_y": "44.2",
+    "glue_offset_z": "1.4",
+    "glue_grab_gcode": ";Generic\r\nL803;此处使喷嘴降温\r\nG92 E0;挤出机归零\r\nM106 S255 \r\nG1 E-7 F2400\r\nG92 E0\r\nL801\r\nG1 X260 Y20 F20000;到驻点\r\nG1 X266 F10000\r\nG1 X256 F42000\r\nG1 F42000\r\n",
+    "glue_release_gcode": "M106 S[AUTO]\r\nG1 X256 F42000\r\nG1 X261 F10000\r\nG1 X271 F10000\r\nG1 X256 F5000\r\nG1 F42000\r\nL802\r\nG92 E0\r\nG1 E7.5 F1000\r\nG92 E0\r\nG1 F30000\r\n"
+}

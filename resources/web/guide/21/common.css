@@ -420,8 +420,12 @@ img.ModelThumbnail {
 	color: var(--fg-color-text);
 	position: absolute;
 	left: 50%;
-	top: 200px;
-	margin-left: -200px;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	max-width: calc(100vw - 40px);
+	max-height: calc(100vh - 40px);
+	overflow: auto;
+	box-sizing: border-box;
 }
 
 #NoticeBar {

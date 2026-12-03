@@ -1,0 +1,18 @@
+{
+    "type": "process",
+    "name": "MKPProcess X1",
+    "inherits": "0.20mm Standard @BBL X1C",
+    "from": "User",
+    "is_custom_defined": "0",
+    "version": "1.0.0.0",
+    "compatible_printers": [
+        "Bambu Lab X1 标准版 0.4 nozzle"
+    ],
+    "glue_enabled": "1",
+    "glue_speed": "70.0",
+    "glue_offset_x": "-25.9",
+    "glue_offset_y": "14.0",
+    "glue_offset_z": "1.1",
+    "glue_grab_gcode": ";X1\r\nL803;此处使喷嘴降温\r\nG92 E0;挤出机归零\r\n;M106 P1 S255 \r\n;M106 P2 S255\r\nG1 E-10;长回抽\r\nG92 E0\r\nL801\r\nM204 S10000  ;10000mm/s2\r\nG1 X20 Y7 F30000 ;到驻点\r\nG1 X1 F300 ; 推到X0，笔尖下落\r\nG1 X20 Y7 F30000 ; 向左离开\r\nG1 F30000\r\n",
+    "glue_release_gcode": "G92 E0\r\nG1 F30000\r\nG1 X246 Y0 ;到驻点\r\nG1 X256 F6000 ; 收笔\r\nG1 F30000\r\nL802\r\nG1 F1500\r\nG1 E10.7;填充回抽\r\nG1 F30000\r\nM106 P1 S[AUTO] ; 风扇\r\n;M106 P2 S100\r\nG1 X70 Y265 F30000;Wipe\r\nG1 E6;Wipe\r\nG1 X90 F30000;Wipe\r\nG1 X120 F30000;Wipe\r\nG1 X90 F30000;Wipe\r\n"
+}

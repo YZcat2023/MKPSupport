@@ -1,0 +1,412 @@
+{
+  "name": "MKPSupport",
+  "version": "01.00.00.02",
+  "force_update": "0",
+  "description": "MKPSupport MKP glue presets and quick-release machines",
+  "machine_model_list": [
+    {
+      "name": "MKP Klipper",
+      "sub_path": "machine/MKP Klipper.json"
+    },
+    {
+      "name": "Bambu Lab A1 快拆版",
+      "sub_path": "machine/Bambu Lab A1 快拆版.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 快拆版",
+      "sub_path": "machine/Bambu Lab A1 mini 快拆版.json"
+    },
+    {
+      "name": "Bambu Lab A1 标准版",
+      "sub_path": "machine/Bambu Lab A1 标准版.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 标准版",
+      "sub_path": "machine/Bambu Lab A1 mini 标准版.json"
+    },
+    {
+      "name": "Bambu Lab P1P 标准版",
+      "sub_path": "machine/Bambu Lab P1P 标准版.json"
+    },
+    {
+      "name": "Bambu Lab P1S 标准版",
+      "sub_path": "machine/Bambu Lab P1S 标准版.json"
+    },
+    {
+      "name": "Bambu Lab X1 标准版",
+      "sub_path": "machine/Bambu Lab X1 标准版.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 标准版",
+      "sub_path": "machine/Bambu Lab X1 Carbon 标准版.json"
+    }
+  ],
+  "filament_list": [],
+  "machine_list": [
+    {
+      "name": "fdm_mkp_klipper_machine_common",
+      "sub_path": "machine/fdm_mkp_klipper_machine_common.json"
+    },
+    {
+      "name": "fdm_mkp_klipper_common",
+      "sub_path": "machine/fdm_mkp_klipper_common.json"
+    },
+    {
+      "name": "MKP Klipper 0.8 nozzle",
+      "sub_path": "machine/MKP Klipper 0.8 nozzle.json"
+    },
+    {
+      "name": "MKP Klipper 0.6 nozzle",
+      "sub_path": "machine/MKP Klipper 0.6 nozzle.json"
+    },
+    {
+      "name": "MKP Klipper 0.4 nozzle",
+      "sub_path": "machine/MKP Klipper 0.4 nozzle.json"
+    },
+    {
+      "name": "MKP Klipper 0.2 nozzle",
+      "sub_path": "machine/MKP Klipper 0.2 nozzle.json"
+    },
+    {
+      "name": "fdm_machine_common",
+      "sub_path": "machine/fdm_machine_common.json"
+    },
+    {
+      "name": "fdm_bbl_3dp_001_common",
+      "sub_path": "machine/fdm_bbl_3dp_001_common.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 快拆版 0.4 nozzle template change_filament_gcode",
+      "sub_path": "machine/Bambu Lab A1 mini 快拆版 0.4 nozzle template change_filament_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 快拆版 0.4 nozzle template layer_change_gcode",
+      "sub_path": "machine/Bambu Lab A1 mini 快拆版 0.4 nozzle template layer_change_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 快拆版 0.4 nozzle template machine_end_gcode",
+      "sub_path": "machine/Bambu Lab A1 mini 快拆版 0.4 nozzle template machine_end_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 快拆版 0.4 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab A1 mini 快拆版 0.4 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 快拆版 0.4 nozzle template time_lapse_gcode",
+      "sub_path": "machine/Bambu Lab A1 mini 快拆版 0.4 nozzle template time_lapse_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 快拆版 0.4 nozzle",
+      "sub_path": "machine/Bambu Lab A1 mini 快拆版 0.4 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 快拆版 0.4 nozzle template change_filament_gcode",
+      "sub_path": "machine/Bambu Lab A1 快拆版 0.4 nozzle template change_filament_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 快拆版 0.4 nozzle template layer_change_gcode",
+      "sub_path": "machine/Bambu Lab A1 快拆版 0.4 nozzle template layer_change_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 快拆版 0.4 nozzle template machine_end_gcode",
+      "sub_path": "machine/Bambu Lab A1 快拆版 0.4 nozzle template machine_end_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 快拆版 0.4 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab A1 快拆版 0.4 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 快拆版 0.4 nozzle template time_lapse_gcode",
+      "sub_path": "machine/Bambu Lab A1 快拆版 0.4 nozzle template time_lapse_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 快拆版 0.4 nozzle",
+      "sub_path": "machine/Bambu Lab A1 快拆版 0.4 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 快拆版 0.2 nozzle",
+      "sub_path": "machine/Bambu Lab A1 mini 快拆版 0.2 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 快拆版 0.6 nozzle",
+      "sub_path": "machine/Bambu Lab A1 mini 快拆版 0.6 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 快拆版 0.8 nozzle",
+      "sub_path": "machine/Bambu Lab A1 mini 快拆版 0.8 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 快拆版 0.2 nozzle",
+      "sub_path": "machine/Bambu Lab A1 快拆版 0.2 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 快拆版 0.6 nozzle",
+      "sub_path": "machine/Bambu Lab A1 快拆版 0.6 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 快拆版 0.8 nozzle",
+      "sub_path": "machine/Bambu Lab A1 快拆版 0.8 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 0.4 nozzle template change_filament_gcode",
+      "sub_path": "machine/Bambu Lab A1 0.4 nozzle template change_filament_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 0.4 nozzle template layer_change_gcode",
+      "sub_path": "machine/Bambu Lab A1 0.4 nozzle template layer_change_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 0.4 nozzle template machine_end_gcode",
+      "sub_path": "machine/Bambu Lab A1 0.4 nozzle template machine_end_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 0.4 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab A1 0.4 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 0.4 nozzle template time_lapse_gcode",
+      "sub_path": "machine/Bambu Lab A1 0.4 nozzle template time_lapse_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 标准版 0.4 nozzle",
+      "sub_path": "machine/Bambu Lab A1 标准版 0.4 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 标准版 0.2 nozzle",
+      "sub_path": "machine/Bambu Lab A1 标准版 0.2 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 标准版 0.6 nozzle",
+      "sub_path": "machine/Bambu Lab A1 标准版 0.6 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 标准版 0.8 nozzle",
+      "sub_path": "machine/Bambu Lab A1 标准版 0.8 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 0.4 nozzle template change_filament_gcode",
+      "sub_path": "machine/Bambu Lab A1 mini 0.4 nozzle template change_filament_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 0.4 nozzle template layer_change_gcode",
+      "sub_path": "machine/Bambu Lab A1 mini 0.4 nozzle template layer_change_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 0.4 nozzle template machine_end_gcode",
+      "sub_path": "machine/Bambu Lab A1 mini 0.4 nozzle template machine_end_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 0.4 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab A1 mini 0.4 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 0.4 nozzle template time_lapse_gcode",
+      "sub_path": "machine/Bambu Lab A1 mini 0.4 nozzle template time_lapse_gcode.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 标准版 0.4 nozzle",
+      "sub_path": "machine/Bambu Lab A1 mini 标准版 0.4 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 标准版 0.2 nozzle",
+      "sub_path": "machine/Bambu Lab A1 mini 标准版 0.2 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 标准版 0.6 nozzle",
+      "sub_path": "machine/Bambu Lab A1 mini 标准版 0.6 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab A1 mini 标准版 0.8 nozzle",
+      "sub_path": "machine/Bambu Lab A1 mini 标准版 0.8 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab P1P 0.2 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab P1P 0.2 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1P 0.4 nozzle template change_filament_gcode",
+      "sub_path": "machine/Bambu Lab P1P 0.4 nozzle template change_filament_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1P 0.4 nozzle template layer_change_gcode",
+      "sub_path": "machine/Bambu Lab P1P 0.4 nozzle template layer_change_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1P 0.4 nozzle template machine_end_gcode",
+      "sub_path": "machine/Bambu Lab P1P 0.4 nozzle template machine_end_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1P 0.4 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab P1P 0.4 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1P 0.4 nozzle template time_lapse_gcode",
+      "sub_path": "machine/Bambu Lab P1P 0.4 nozzle template time_lapse_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1P 0.6 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab P1P 0.6 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1P 0.8 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab P1P 0.8 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1P 标准版 0.4 nozzle",
+      "sub_path": "machine/Bambu Lab P1P 标准版 0.4 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab P1P 标准版 0.2 nozzle",
+      "sub_path": "machine/Bambu Lab P1P 标准版 0.2 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab P1P 标准版 0.6 nozzle",
+      "sub_path": "machine/Bambu Lab P1P 标准版 0.6 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab P1P 标准版 0.8 nozzle",
+      "sub_path": "machine/Bambu Lab P1P 标准版 0.8 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab P1S 0.2 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab P1S 0.2 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1S 0.4 nozzle template change_filament_gcode",
+      "sub_path": "machine/Bambu Lab P1S 0.4 nozzle template change_filament_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1S 0.4 nozzle template layer_change_gcode",
+      "sub_path": "machine/Bambu Lab P1S 0.4 nozzle template layer_change_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1S 0.4 nozzle template machine_end_gcode",
+      "sub_path": "machine/Bambu Lab P1S 0.4 nozzle template machine_end_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1S 0.4 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab P1S 0.4 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1S 0.4 nozzle template time_lapse_gcode",
+      "sub_path": "machine/Bambu Lab P1S 0.4 nozzle template time_lapse_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1S 0.6 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab P1S 0.6 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1S 0.8 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab P1S 0.8 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab P1S 标准版 0.4 nozzle",
+      "sub_path": "machine/Bambu Lab P1S 标准版 0.4 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab P1S 标准版 0.2 nozzle",
+      "sub_path": "machine/Bambu Lab P1S 标准版 0.2 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab P1S 标准版 0.6 nozzle",
+      "sub_path": "machine/Bambu Lab P1S 标准版 0.6 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab P1S 标准版 0.8 nozzle",
+      "sub_path": "machine/Bambu Lab P1S 标准版 0.8 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab X1 0.2 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab X1 0.2 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 0.4 nozzle template change_filament_gcode",
+      "sub_path": "machine/Bambu Lab X1 0.4 nozzle template change_filament_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 0.4 nozzle template machine_end_gcode",
+      "sub_path": "machine/Bambu Lab X1 0.4 nozzle template machine_end_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 0.4 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab X1 0.4 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 0.4 nozzle template time_lapse_gcode",
+      "sub_path": "machine/Bambu Lab X1 0.4 nozzle template time_lapse_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 0.6 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab X1 0.6 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 0.8 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab X1 0.8 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 标准版 0.4 nozzle",
+      "sub_path": "machine/Bambu Lab X1 标准版 0.4 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab X1 标准版 0.2 nozzle",
+      "sub_path": "machine/Bambu Lab X1 标准版 0.2 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab X1 标准版 0.6 nozzle",
+      "sub_path": "machine/Bambu Lab X1 标准版 0.6 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab X1 标准版 0.8 nozzle",
+      "sub_path": "machine/Bambu Lab X1 标准版 0.8 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 0.2 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab X1 Carbon 0.2 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 0.4 nozzle template change_filament_gcode",
+      "sub_path": "machine/Bambu Lab X1 Carbon 0.4 nozzle template change_filament_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 0.4 nozzle template layer_change_gcode",
+      "sub_path": "machine/Bambu Lab X1 Carbon 0.4 nozzle template layer_change_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 0.4 nozzle template machine_end_gcode",
+      "sub_path": "machine/Bambu Lab X1 Carbon 0.4 nozzle template machine_end_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 0.4 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab X1 Carbon 0.4 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 0.4 nozzle template time_lapse_gcode",
+      "sub_path": "machine/Bambu Lab X1 Carbon 0.4 nozzle template time_lapse_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 0.6 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab X1 Carbon 0.6 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 0.8 nozzle template machine_start_gcode",
+      "sub_path": "machine/Bambu Lab X1 Carbon 0.8 nozzle template machine_start_gcode.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 标准版 0.4 nozzle",
+      "sub_path": "machine/Bambu Lab X1 Carbon 标准版 0.4 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 标准版 0.2 nozzle",
+      "sub_path": "machine/Bambu Lab X1 Carbon 标准版 0.2 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 标准版 0.6 nozzle",
+      "sub_path": "machine/Bambu Lab X1 Carbon 标准版 0.6 nozzle.json"
+    },
+    {
+      "name": "Bambu Lab X1 Carbon 标准版 0.8 nozzle",
+      "sub_path": "machine/Bambu Lab X1 Carbon 标准版 0.8 nozzle.json"
+    }
+  ],
+  "process_list": []
+}

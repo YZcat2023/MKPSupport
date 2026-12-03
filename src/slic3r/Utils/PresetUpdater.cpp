@@ -220,8 +220,14 @@ static bool is_vendor_wanted(const AppConfig::VendorMap &enabled_vendors,
                              const std::set<std::string> &explicitly_allowed,
                              const std::string &vendor_name)
 {
+    // MKPSupport: the built-in MKP vendor bundle carries our own printer models
+    // (quick-release variants) and the process presets that inherit from it, so
+    // it must be installed from resources on every start just like the two Orca
+    // bundles, independent of which printer models the user picked.
+    static const char *const MKPSUPPORT_BUNDLE = "MKPSupport";
     return vendor_name == PresetBundle::ORCA_DEFAULT_BUNDLE
         || vendor_name == PresetBundle::ORCA_FILAMENT_LIBRARY
+        || vendor_name == MKPSUPPORT_BUNDLE
         || enabled_vendors.find(vendor_name) != enabled_vendors.end()
         || explicitly_allowed.find(vendor_name) != explicitly_allowed.end();
 }

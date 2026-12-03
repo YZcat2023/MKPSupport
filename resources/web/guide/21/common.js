@@ -74,12 +74,13 @@ function HandleModelList( pVal )
 
 	pModel=pVal['model'];
 
-	// ORCA ensure list correctly ordered
-	pModel = pModel.sort((a, b)=>(a["vendor"].localeCompare(b["vendor"])))
-	pModel = [ // move custom printers to top
-		...pModel.filter(i=>i.vendor === "Custom"),
-		...pModel.filter(i=>i.vendor !== "Custom")
-	];
+	// MKP: our machines first, then Bambu Lab, then the generic Custom ones, then
+	// every other vendor (added only when the user asks for other printers).
+	const vendorRank = (v) => (v === "MKPSupport" ? 0 : v === "BBL" ? 1 : v === "Custom" ? 2 : 3);
+	pModel = pModel.sort((a, b) => {
+		const ra = vendorRank(a["vendor"]), rb = vendorRank(b["vendor"]);
+		return ra !== rb ? ra - rb : a["vendor"].localeCompare(b["vendor"]);
+	});
 	
 	let nTotal=pModel.length;
 	let ModelHtml={};
@@ -121,7 +122,8 @@ function HandleModelList( pVal )
 		let OneModel=pModel[m];
 
 		let SelectList=OneModel['nozzle_selected'];
-		if(SelectList!='') {
+		const pending = ModelNozzleSelected[OneModel['vendor']]?.[OneModel['model']];
+		if (pending ?? (SelectList !== '')) {
 			ChooseModel(OneModel['vendor'], OneModel['model']);
 		}
 	}
@@ -421,13 +423,7 @@ function OnExitFilter() {
 			if (!ModelNozzleSelected[vendor][model])
 				continue;
 
-			if (!ModelAll.hasOwnProperty(model)) {
-				//alert("ADD: "+strModel);
-
-				ModelAll[model] = {};
-
-				ModelAll[model]["model"] = model;
-			}
+			ModelAll[JSON.stringify([vendor, model])] = {vendor, model};
 
 			nTotal++;
 		}

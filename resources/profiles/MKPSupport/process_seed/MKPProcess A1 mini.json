@@ -1,0 +1,18 @@
+{
+    "type": "process",
+    "name": "MKPProcess A1 mini",
+    "inherits": "0.20mm Standard @BBL A1M",
+    "from": "User",
+    "is_custom_defined": "0",
+    "version": "1.0.0.0",
+    "compatible_printers": [
+        "Bambu Lab A1 mini 标准版 0.4 nozzle"
+    ],
+    "glue_enabled": "1",
+    "glue_speed": "40.0",
+    "glue_offset_x": "-0.3",
+    "glue_offset_y": "18.1",
+    "glue_offset_z": "3.65",
+    "glue_grab_gcode": ";CustomLock\r\n;A1M\r\nG92 E0\r\nG1 E-10 F1800\r\nG92 E0\r\nL801\r\nM204 S10000\r\nG1 X168 F30000\r\nG1 X175 F10000\r\nG1 X185 F10000\r\nG1 X168 F30000\r\nG1 F30000\r\n",
+    "glue_release_gcode": ";CustomRetract\r\nM106 S[AUTO]\r\nG1 X168 F30000\r\nG1 X175 F10000\r\nG1 X189 F10000\r\nG1 X168 F6000\r\nSILICONE_WIPE;用\";\"注释此行将改用吐丝清理\r\nG1 X25 Y175 F30000 ;Brush\r\nG1 Z0.2 F30000 ;Brush\r\nG1 F30000;Brush\r\nG1 Y186 ;Brush\r\nG1 X-5;Brush\r\nG1 Y183;Brush\r\nG1 X23;Brush\r\nG1 Y186 ;Brush\r\nG1 X-5;Brush\r\nG1 Y183;Brush\r\nG1 X23;Brush\r\nG1 Y186 ;Brush\r\nG1 X-5;Brush\r\nG1 Y183;Brush\r\nG1 X23;Brush\r\nL801;Brush\r\n;当不使用擦嘴塔且硅胶擦嘴行注释后启用吐丝清理\r\nG1 X-13.5;Wipe\r\nL802\r\nG92 E0\r\nG1 E10.5 F1500\r\nG1 E30 F1500;Wipe\r\nG92 E0\r\nG1 F10000\r\nG1 X0;Wipe\r\nG1 X-13.5;Wipe\r\nG1 X0;Wipe\r\n"
+}

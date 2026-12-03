@@ -546,6 +546,46 @@ void GuideFrame::OnFullScreenChanged(wxWebViewEvent &evt)
     ShowFullScreen(evt.GetInt() != 0);
 }
 
+// MKP: the online vendor check, run once the full local printer list has been
+// served to the page. Installs what the server offers and refreshes the page.
+void GuideFrame::start_check_new_vendors(const std::set<std::string> &system_vendors, json response)
+{
+    wxWeakRef<GuideFrame> weak_this(this);
+    try {
+        m_MainPtr->preset_updater->check_new_vendors(
+            system_vendors, [weak_this, response](std::vector<std::string> installed_vendors, bool declined) mutable {
+                if (!weak_this)
+                    return;
+                // Append the newly installed vendor(s) into the in-memory profile data
+                // instead of rescanning every vendor, then push the refreshed list to
+                // the webview so the page picks them up.
+                for (const auto& vendor_id : installed_vendors) {
+                    weak_this->LoadProfileFamily(vendor_id, (weak_this->vendor_dir / (vendor_id + ".json")).string());
+                }
+                {
+                    json profile_response            = json::object();
+                    profile_response["command"]      = "response_userguide_profile";
+                    profile_response["sequence_id"]  = "10001";
+                    profile_response["response"]     = weak_this->m_ProfileJson;
+                    wxString profileJS = wxString::Format("HandleStudio(%s)", profile_response.dump(-1, ' ', true));
+                    weak_this->RunScript(profileJS);
+                }
+
+                response["vendors"]  = installed_vendors;
+                response["declined"] = declined;
+                wxString strJS = wxString::Format("HandleStudio(%s)", response.dump(-1, ' ', true));
+                weak_this->RunScript(strJS);
+            });
+    } catch (const std::exception &e) {
+        BOOST_LOG_TRIVIAL(warning) << "Failed to check for new printers: " << e.what();
+        response["error"] = _u8L("Failed to check for new printers.");
+        wxString strJS = wxString::Format("HandleStudio(%s)", response.dump(-1, ' ', true));
+        wxGetApp().CallAfter([this, strJS] { RunScript(strJS); });
+    }
+}
+
+static bool mkp_wizard_model_visible(const std::string &vendor, const std::string &);
+
 void GuideFrame::OnScriptMessage(wxWebViewEvent &evt)
 {
     try {
@@ -554,6 +594,8 @@ void GuideFrame::OnScriptMessage(wxWebViewEvent &evt)
         json     j        = json::parse(strInput.utf8_string());
 
         wxString strCmd = j["command"];
+        if (m_catalog_loading && strCmd != "user_guide_cancel" && strCmd != "close_page")
+            return;
         BOOST_LOG_TRIVIAL(trace) << "GuideFrame::OnScriptMessage;Command:" << strCmd;
 
         if (strCmd == "userguide_loading_page_ready") {
@@ -585,7 +627,7 @@ void GuideFrame::OnScriptMessage(wxWebViewEvent &evt)
             json m_Res = json::object();
             m_Res["command"] = "response_userguide_profile";
             m_Res["sequence_id"] = "10001";
-            m_Res["response"]        = m_ProfileJson;
+            m_Res["response"]        = wizard_profile_json();
 
             //wxString strJS = wxString::Format("HandleStudio(%s)", m_Res.dump(-1, ' ', false, json::error_handler_t::ignore));
             wxString strJS = wxString::Format("HandleStudio(%s)", m_Res.dump(-1, ' ', true));
@@ -611,6 +653,8 @@ void GuideFrame::OnScriptMessage(wxWebViewEvent &evt)
             int nModel = m_ProfileJson["model"].size();
             for (int m = 0; m < nModel; m++) {
                 json TmpModel = m_ProfileJson["model"][m];
+                if (!m_show_all_vendors && !mkp_wizard_model_visible(TmpModel.value("vendor", std::string()), TmpModel.value("name", std::string())))
+                    continue;
                 m_ProfileJson["model"][m]["nozzle_selected"] = "";
 
                 for (auto it = MSelected.begin(); it != MSelected.end(); ++it) {
@@ -618,7 +662,7 @@ void GuideFrame::OnScriptMessage(wxWebViewEvent &evt)
 
                     wxString s1 = TmpModel["model"];
                     wxString s2 = OneSelect["model"];
-                    if (s1.compare(s2) == 0) {
+                    if (s1.compare(s2) == 0 && (!OneSelect.contains("vendor") || TmpModel["vendor"] == OneSelect["vendor"])) {
                         m_ProfileJson["model"][m]["nozzle_selected"] = m_ProfileJson["model"][m]["nozzle_diameter"];
 
                         // Automatically select default materials for this printer model
@@ -686,7 +730,12 @@ void GuideFrame::OnScriptMessage(wxWebViewEvent &evt)
             }
         }
         else if (strCmd == "check_for_new_printers") {
-            json response = json::object();
+            // MKP: asking for new printers adds every other vendor the original build
+            // offers. The full list is read off the UI thread first (it can take a
+            // moment), then the online vendor check runs on top of it.
+            m_show_all_vendors = true;
+
+            json response      = json::object();
             response["command"] = "check_new_printers_result";
             // Guide pages currently send sequence_id as a number, while older
             // pages may send it as a string. Preserve the value without
@@ -696,65 +745,63 @@ void GuideFrame::OnScriptMessage(wxWebViewEvent &evt)
             else
                 response["sequence_id"] = "";
 
+            // Installed vendors, taken from disk: a vendor with no machine models
+            // never appears in "model", yet the server would keep re-offering it.
+            std::set<std::string> system_vendors;
+            for (const auto& dir : {vendor_dir, rsrc_vendor_dir}) {
+                if (!boost::filesystem::exists(dir))
+                    continue;
+                for (const auto& entry : boost::filesystem::directory_iterator(dir)) {
+                    if (!boost::filesystem::is_directory(entry) && boost::iequals(entry.path().extension().string(), ".json"))
+                        system_vendors.insert(entry.path().stem().string());
+                }
+            }
+
             if (!m_MainPtr->preset_updater) {
                 response["error"] = _u8L("Printer update service is unavailable.");
                 wxString strJS = wxString::Format("HandleStudio(%s)", response.dump(-1, ' ', true));
                 wxGetApp().CallAfter([this, strJS] { RunScript(strJS); });
             } else {
-                // Orca: enumerate vendors directly from disk rather than from m_ProfileJson["model"]
-                // — a vendor with no machine models (e.g. a filament-only bundle, or a test fixture
-                // like "test123" with an empty machine_model_list) never gets a "vendor" entry
-                // pushed into "model" by LoadProfileFamily(), so it would be invisible to the
-                // request body and get endlessly re-offered by the server. Scan both the system dir
-                // (already-installed vendors) and the bundled resources dir (shipped-but-not-yet-
-                // installed vendors), same as LoadProfileData() does when building loaded_vendors.
-                std::set<std::string> system_vendors;
-                for (const auto& dir : {vendor_dir, rsrc_vendor_dir}) {
-                    if (!boost::filesystem::exists(dir))
-                        continue;
-                    for (const auto& entry : boost::filesystem::directory_iterator(dir)) {
-                        if (!boost::filesystem::is_directory(entry) && boost::iequals(entry.path().extension().string(), ".json"))
-                            system_vendors.insert(entry.path().stem().string());
-                    }
-                }
-                // Orca: check_new_vendors() is async (network + confirmation dialog + download
-                // all happen off the calling thread apart from the dialog itself); guard against
-                // this dialog being closed before the callback fires.
+                // Build the full list on a background thread, then push it and run the
+                // online check from the UI thread so both touch m_ProfileJson in order.
+                auto          tok = m_cancel_token;
                 wxWeakRef<GuideFrame> weak_this(this);
-                try {
-                    m_MainPtr->preset_updater->check_new_vendors(
-                        system_vendors, [weak_this, response](std::vector<std::string> installed_vendors, bool declined) mutable {
-                            if (!weak_this)
+                if (m_load_task && m_load_task->joinable())
+                    m_load_task->join();
+                m_catalog_loading = true;
+                auto previous = m_ProfileJson;
+                m_load_task = std::make_unique<boost::thread>([this, tok, weak_this, system_vendors, response, previous = std::move(previous)]() mutable {
+                    try {
+                        reset_profile_json();
+                        if (!*tok && !BuildProfileDataFromVendors())
+                            load_all_vendor_families();
+                        if (*tok)
+                            return;
+                        if (m_ProfileJson["model"].empty())
+                            throw std::runtime_error("The local printer catalog is empty");
+                        wxGetApp().CallAfter([weak_this, tok, system_vendors, response]() mutable {
+                            if (*tok || !weak_this)
                                 return;
-
-                            // Orca: append the newly installed vendor(s) into the in-memory
-                            // profile data (instead of a full LoadProfileData() rescan of every
-                            // vendor) and push the refreshed list to the webview, the same way
-                            // request_userguide_profile does, so the printer list picks them up
-                            // without needing to reopen the guide.
-                            for (const auto& vendor_id : installed_vendors) {
-                                weak_this->LoadProfileFamily(vendor_id, (weak_this->vendor_dir / (vendor_id + ".json")).string());
-                            }
-                            if (!installed_vendors.empty()) {
-                                json profile_response            = json::object();
-                                profile_response["command"]      = "response_userguide_profile";
-                                profile_response["sequence_id"]  = "10001";
-                                profile_response["response"]     = weak_this->m_ProfileJson;
-                                wxString profileJS = wxString::Format("HandleStudio(%s)", profile_response.dump(-1, ' ', true));
-                                weak_this->RunScript(profileJS);
-                            }
-
-                            response["vendors"]  = installed_vendors;
-                            response["declined"] = declined;
-                            wxString strJS = wxString::Format("HandleStudio(%s)", response.dump(-1, ' ', true));
-                            weak_this->RunScript(strJS);
+                            weak_this->m_catalog_loading = false;
+                            weak_this->SaveProfileData();
+                            json r = {{"command", "response_userguide_profile"}, {"sequence_id", "10001"},
+                                      {"response", weak_this->m_ProfileJson}};
+                            weak_this->RunScript(wxString::Format("HandleStudio(%s)", r.dump(-1, ' ', true)));
+                            weak_this->start_check_new_vendors(system_vendors, std::move(response));
                         });
-                } catch (const std::exception &e) {
-                    BOOST_LOG_TRIVIAL(warning) << "Failed to check for new printers: " << e.what();
-                    response["error"] = _u8L("Failed to check for new printers.");
-                    wxString strJS = wxString::Format("HandleStudio(%s)", response.dump(-1, ' ', true));
-                    wxGetApp().CallAfter([this, strJS] { RunScript(strJS); });
-                }
+                    } catch (const std::exception& e) {
+                        BOOST_LOG_TRIVIAL(error) << "Failed to build the full printer list: " << e.what();
+                        m_ProfileJson = std::move(previous);
+                        wxGetApp().CallAfter([weak_this, tok, response]() mutable {
+                            if (*tok || !weak_this)
+                                return;
+                            weak_this->m_show_all_vendors = false;
+                            weak_this->m_catalog_loading = false;
+                            response["error"] = _u8L("Failed to load the local printer catalog.");
+                            weak_this->RunScript(wxString::Format("HandleStudio(%s)", response.dump(-1, ' ', true)));
+                        });
+                    }
+                });
             }
         }
         else if (strCmd == "user_guide_finish") {
@@ -817,7 +864,6 @@ void GuideFrame::OnScriptMessage(wxWebViewEvent &evt)
         BOOST_LOG_TRIVIAL(trace) << "GuideFrame::OnScriptMessage;Error:" << e.what();
     }
 
-    wxString strAll = m_ProfileJson.dump(-1,' ',false, json::error_handler_t::ignore);
 }
 
 void GuideFrame::RunScript(const wxString &javascript)
@@ -940,14 +986,20 @@ int GuideFrame::SaveProfile()
     m_appconfig_new.set_section(section_name, section_new);
 
     //set vendors to app_config
-    Slic3r::AppConfig::VendorMap empty_vendor_map;
-    m_appconfig_new.set_vendors(empty_vendor_map);
+    m_appconfig_new.set_vendors(*wxGetApp().app_config);
     for (auto it = m_ProfileJson["model"].begin(); it != m_ProfileJson["model"].end(); ++it)
     {
         if (it.value().is_object()) {
             json temp_model = it.value();
             std::string model_name = temp_model["model"];
             std::string vendor_name = temp_model["vendor"];
+            if (!m_show_all_vendors && !mkp_wizard_model_visible(vendor_name, temp_model.value("name", std::string())))
+                continue;
+            std::istringstream variants(temp_model.value("nozzle_diameter", std::string()));
+            for (std::string variant; std::getline(variants, variant, ';'); ) {
+                boost::trim(variant);
+                m_appconfig_new.set_variant(vendor_name, model_name, variant, false);
+            }
             std::string selected = temp_model["nozzle_selected"];
             boost::trim(selected);
             std::string nozzle;
@@ -1382,6 +1434,76 @@ int GuideFrame::GetFilamentInfo(const std::string& VendorDirectory, json& pFilaL
     return status;
 }
 
+// MKP: models the add-printer page offers before the user asks for other
+// printers. The MKPSupport machines are ours; from Custom only the generic
+// Klipper model is offered. Every other vendor (BBL and the rest) is still
+// installed and stays selectable once m_show_all_vendors is set.
+static bool mkp_wizard_model_visible(const std::string &vendor, const std::string &)
+{
+    // MKP: our machines first, then Bambu Lab natively, then the generic Custom
+    // ones. Every other vendor is added when the user asks for other printers.
+    return vendor == "MKPSupport" || vendor == "BBL" || vendor == PresetBundle::ORCA_DEFAULT_BUNDLE;
+}
+
+// MKP: a standard or quick-release machine reuses the official model's
+// compatible-printer lists, which name the official presets. Map those names
+// to our model id (keyed by preset name, valued by model id and nozzle) so the
+// filament list of our machines is not empty.
+static std::multimap<std::string, std::pair<std::string, std::string>> mkp_printer_aliases(const json &profile)
+{
+    std::multimap<std::string, std::pair<std::string, std::string>> out;
+    if (! profile.contains("model"))
+        return out;
+    static const char *suffixes[] = { " 标准版", " 快拆版" };
+    for (const json &m : profile["model"]) {
+        if (m.value("vendor", std::string()) != "MKPSupport")
+            continue;
+        const std::string name = m.value("name", std::string());
+        std::string base;
+        for (const char *suffix : suffixes) {
+            const std::string s(suffix);
+            if (name.size() > s.size() && name.compare(name.size() - s.size(), s.size(), s) == 0) {
+                base = name.substr(0, name.size() - s.size());
+                break;
+            }
+        }
+        // The generic Klipper machine kept the official preset names before it
+        // moved to MKPSupport, so that is the name its filaments list.
+        if (name == "MKP Klipper")
+            base = "MyKlipper";
+        if (base.empty())
+            continue;
+        const std::string model_id = m.value("model", std::string());
+        std::string nozzles = m.value("nozzle_diameter", std::string());
+        while (! nozzles.empty()) {
+            const std::string::size_type pos = nozzles.find(';');
+            std::string nozzle = (pos == std::string::npos) ? nozzles : nozzles.substr(0, pos);
+            boost::trim(nozzle);
+            if (! nozzle.empty())
+                out.emplace(base + " " + nozzle + " nozzle", std::make_pair(model_id, nozzle));
+            if (pos == std::string::npos)
+                break;
+            nozzles = nozzles.substr(pos + 1);
+        }
+    }
+    return out;
+}
+
+json GuideFrame::wizard_profile_json() const
+{
+    if (m_show_all_vendors)
+        return m_ProfileJson;
+    json out = m_ProfileJson;
+    json models = json::array();
+    if (m_ProfileJson.contains("model"))
+        for (const json &m : m_ProfileJson["model"]) {
+            if (mkp_wizard_model_visible(m.value("vendor", std::string()), m.value("name", std::string())))
+                models.push_back(m);
+        }
+    out["model"] = std::move(models);
+    return out;
+}
+
 bool GuideFrame::BuildProfileJson(const PresetBundle& bundle, bool require_all_resource_vendors)
 {
     try {
@@ -1430,6 +1552,7 @@ bool GuideFrame::BuildProfileJson(const PresetBundle& bundle, bool require_all_r
 
         // Filament map from system filament presets (vendor/type already resolved in config)
         const json& machines = m_ProfileJson["machine"];
+        const auto  printer_aliases = mkp_printer_aliases(m_ProfileJson);
         for (const Preset& p : bundle.filaments()) {
             if (!p.is_system || !p.vendor) continue;
             const auto* fila_vendor     = p.config.option<ConfigOptionStrings>("filament_vendor");
@@ -1447,6 +1570,10 @@ bool GuideFrame::BuildProfileJson(const PresetBundle& bundle, bool require_all_r
                         const std::string m = (*it)["model"];
                         const std::string n = (*it)["nozzle"];
                         model_list += "[" + m + "++" + n + "]";
+                    }
+                    const auto aliases = printer_aliases.equal_range(pname);
+                    for (auto ai = aliases.first; ai != aliases.second; ++ai) {
+                        model_list += "[" + ai->second.first + "++" + ai->second.second + "]";
                     }
                 }
             }
@@ -1505,7 +1632,11 @@ bool GuideFrame::BuildProfileDataFromPresetBundle()
     PresetBundle* pb = wxGetApp().preset_bundle;
     if (!pb || pb->vendors.empty())
         return false;
-    return BuildProfileJson(*pb, /*require_all_resource_vendors=*/true);
+    // MKP: build from the presets already in memory. Requiring every vendor in
+    // the resources here sent the wizard through a full rescan of all vendor
+    // JSONs before it could show anything; the machines we offer first are all
+    // installed, so the in-memory bundle is complete for them and loads fast.
+    return BuildProfileJson(*pb, /*require_all_resource_vendors=*/false);
 }
 
 bool GuideFrame::BuildProfileDataFromVendors()
@@ -1550,6 +1681,16 @@ bool GuideFrame::BuildProfileDataFromVendors()
             ordered.push_back({name, dir});
             stamps.push_back({name, version});
         };
+        // MKP: the first screen shows only our machines, so loading every vendor
+        // before it can appear is wasted time. The rest are loaded on request.
+        if (! m_show_all_vendors) {
+            for (auto it = vendor_sources.begin(); it != vendor_sources.end();)
+                if (it->first == "MKPSupport" || it->first == "BBL" || it->first == PresetBundle::ORCA_DEFAULT_BUNDLE ||
+                    it->first == PresetBundle::ORCA_FILAMENT_LIBRARY)
+                    ++it;
+                else
+                    it = vendor_sources.erase(it);
+        }
         const std::string filament_library(PresetBundle::ORCA_FILAMENT_LIBRARY);
         if (auto it = vendor_sources.find(filament_library); it != vendor_sources.end())
             add_vendor(filament_library, it->second);
@@ -1563,16 +1704,18 @@ bool GuideFrame::BuildProfileDataFromVendors()
         // the derived JSON is cached whole: a fresh cache makes an open one
         // file read, with no bundle built and no preset installed. Stale or
         // absent, the bundle is rebuilt below and the result written back.
+        // The cache holds the full vendor set; the MKPSupport-only first screen must
+        // not overwrite it with a partial one.
         const boost::filesystem::path cache_file =
             boost::filesystem::path(Slic3r::data_dir()) / "cache" / "wizard_profile_data.json";
         try {
             // Slurped whole and parsed from the buffer — nlohmann's fastest
             // input path; a stream adapter costs real time on a multi-MB file.
             boost::nowide::ifstream ifs(cache_file.string(), std::ios::binary);
-            if (ifs.is_open()) {
+            if (m_show_all_vendors && ifs.is_open()) {
                 const std::string text{std::istreambuf_iterator<char>(ifs), std::istreambuf_iterator<char>()};
                 json cached = json::parse(text);
-                if (cached.value("format", 0) == 1 && cached["vendors"] == stamps &&
+                if (cached.value("format", 0) == 2 && cached["vendors"] == stamps &&
                     ! cached["profile"]["machine"].empty()) {
                     for (const char* key : { "model", "machine", "filament", "process" })
                         m_ProfileJson[key] = std::move(cached["profile"][key]);
@@ -1604,8 +1747,10 @@ bool GuideFrame::BuildProfileDataFromVendors()
         // Written through a temp file and moved into place, as the preset caches
         // are: half a cache must never be readable.
         try {
+            if (! m_show_all_vendors)
+                return true;
             json out;
-            out["format"]  = 1;
+            out["format"]  = 2;
             out["vendors"] = std::move(stamps);
             json& profile  = out["profile"];
             for (const char* key : { "model", "machine", "filament", "process" })
@@ -1624,6 +1769,58 @@ bool GuideFrame::BuildProfileDataFromVendors()
     }
 }
 
+// MKP: read every vendor profile by hand. Used when the preset cache route
+// cannot cover a vendor, and when the user asks for other printers.
+void GuideFrame::load_all_vendor_families()
+{
+    // Last resort: read every vendor JSON by hand.
+    std::set<std::string> loaded_vendors;
+    auto filament_library_name = boost::filesystem::path(PresetBundle::ORCA_FILAMENT_LIBRARY).replace_extension(".json");
+    if (boost::filesystem::exists(vendor_dir / filament_library_name))
+        LoadProfileFamily(PresetBundle::ORCA_FILAMENT_LIBRARY, (vendor_dir / filament_library_name).string());
+    else
+        LoadProfileFamily(PresetBundle::ORCA_FILAMENT_LIBRARY, (rsrc_vendor_dir / filament_library_name).string());
+    loaded_vendors.insert(PresetBundle::ORCA_FILAMENT_LIBRARY);
+
+    boost::filesystem::directory_iterator endIter;
+    for (boost::filesystem::directory_iterator iter(vendor_dir); iter != endIter; iter++) {
+        if (!boost::filesystem::is_directory(*iter)) {
+            wxString strVendor = from_u8(iter->path().string()).BeforeLast('.');
+            strVendor          = strVendor.AfterLast('\\');
+            strVendor          = strVendor.AfterLast('/');
+            if (! m_show_all_vendors && w2s(strVendor) != "MKPSupport" && w2s(strVendor) != "BBL" &&
+                w2s(strVendor) != PresetBundle::ORCA_DEFAULT_BUNDLE &&
+                w2s(strVendor) != PresetBundle::ORCA_FILAMENT_LIBRARY)
+                continue;
+            wxString strExtension = from_u8(iter->path().string()).AfterLast('.').Lower();
+            if (strExtension.CmpNoCase("json") != 0 || loaded_vendors.find(w2s(strVendor)) != loaded_vendors.end())
+                continue;
+            LoadProfileFamily(w2s(strVendor), iter->path().string());
+            loaded_vendors.insert(w2s(strVendor));
+        }
+        if (*m_cancel_token) return;
+    }
+
+    boost::filesystem::directory_iterator others_endIter;
+    for (boost::filesystem::directory_iterator iter(rsrc_vendor_dir); iter != others_endIter; iter++) {
+        if (!boost::filesystem::is_directory(*iter)) {
+            wxString strVendor = from_u8(iter->path().string()).BeforeLast('.');
+            strVendor          = strVendor.AfterLast('\\');
+            strVendor          = strVendor.AfterLast('/');
+            if (! m_show_all_vendors && w2s(strVendor) != "MKPSupport" && w2s(strVendor) != "BBL" &&
+                w2s(strVendor) != PresetBundle::ORCA_DEFAULT_BUNDLE &&
+                w2s(strVendor) != PresetBundle::ORCA_FILAMENT_LIBRARY)
+                continue;
+            wxString strExtension = from_u8(iter->path().string()).AfterLast('.').Lower();
+            if (strExtension.CmpNoCase("json") != 0 || loaded_vendors.find(w2s(strVendor)) != loaded_vendors.end())
+                continue;
+            LoadProfileFamily(w2s(strVendor), iter->path().string());
+            loaded_vendors.insert(w2s(strVendor));
+        }
+        if (*m_cancel_token) return;
+    }
+}
+
 int GuideFrame::LoadProfileData()
 {
     // Background thread: the fast path in OnNavigationComplete failed (presets not yet loaded).
@@ -1631,47 +1828,8 @@ int GuideFrame::LoadProfileData()
     //   1. Load every vendor, from its preset cache wherever one covers it
     //   2. Read all vendor JSONs by hand
     try {
-        if (!BuildProfileDataFromVendors()) {
-            // Last resort — read all vendor JSONs
-            std::set<std::string> loaded_vendors;
-            auto filament_library_name = boost::filesystem::path(PresetBundle::ORCA_FILAMENT_LIBRARY).replace_extension(".json");
-            if (boost::filesystem::exists(vendor_dir / filament_library_name))
-                LoadProfileFamily(PresetBundle::ORCA_FILAMENT_LIBRARY, (vendor_dir / filament_library_name).string());
-            else
-                LoadProfileFamily(PresetBundle::ORCA_FILAMENT_LIBRARY, (rsrc_vendor_dir / filament_library_name).string());
-            loaded_vendors.insert(PresetBundle::ORCA_FILAMENT_LIBRARY);
-
-            boost::filesystem::directory_iterator endIter;
-            for (boost::filesystem::directory_iterator iter(vendor_dir); iter != endIter; iter++) {
-                if (!boost::filesystem::is_directory(*iter)) {
-                    wxString strVendor = from_u8(iter->path().string()).BeforeLast('.');
-                    strVendor          = strVendor.AfterLast('\\');
-                    strVendor          = strVendor.AfterLast('/');
-                    wxString strExtension = from_u8(iter->path().string()).AfterLast('.').Lower();
-                    if (strExtension.CmpNoCase("json") != 0 || loaded_vendors.find(w2s(strVendor)) != loaded_vendors.end())
-                        continue;
-                    LoadProfileFamily(w2s(strVendor), iter->path().string());
-                    loaded_vendors.insert(w2s(strVendor));
-                }
-                if (*m_cancel_token) return 0;
-            }
-
-            boost::filesystem::directory_iterator others_endIter;
-            for (boost::filesystem::directory_iterator iter(rsrc_vendor_dir); iter != others_endIter; iter++) {
-                if (!boost::filesystem::is_directory(*iter)) {
-                    wxString strVendor = from_u8(iter->path().string()).BeforeLast('.');
-                    strVendor          = strVendor.AfterLast('\\');
-                    strVendor          = strVendor.AfterLast('/');
-                    wxString strExtension = from_u8(iter->path().string()).AfterLast('.').Lower();
-                    if (strExtension.CmpNoCase("json") != 0 || loaded_vendors.find(w2s(strVendor)) != loaded_vendors.end())
-                        continue;
-                    LoadProfileFamily(w2s(strVendor), iter->path().string());
-                    loaded_vendors.insert(w2s(strVendor));
-                }
-                if (*m_cancel_token) return 0;
-            }
-        }
-
+        if (!BuildProfileDataFromVendors())
+            load_all_vendor_families();
         // Capture the cancel token by value (shared_ptr) so the lambda doesn't
         // touch `this` if GuideFrame is destroyed before the event fires.
         auto tok = m_cancel_token;
@@ -1886,6 +2044,8 @@ int GuideFrame::LoadProfileFamily(std::string strVendor, std::string strFilePath
             BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << "Vendor: " << strVendor <<", tFilaList Add: " << s1;
         }
 
+        const auto printer_aliases = mkp_printer_aliases(m_ProfileJson);
+
         int nFalse  = 0;
         int nModel  = 0;
         int nFinish = 0;
@@ -1936,6 +2096,10 @@ int GuideFrame::LoadProfileFamily(std::string strVendor, std::string strFilePath
                             std::string NewModel = mModel + "++" + mNozzle;
 
                             ModelList = (boost::format("%1%[%2%]") % ModelList % NewModel).str();
+                        }
+                        const auto aliases = printer_aliases.equal_range(sP);
+                        for (auto ai = aliases.first; ai != aliases.second; ++ai) {
+                            ModelList = (boost::format("%1%[%2%]") % ModelList % (ai->second.first + "++" + ai->second.second)).str();
                         }
                     }
 

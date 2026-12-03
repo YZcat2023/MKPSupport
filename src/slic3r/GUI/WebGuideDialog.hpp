@@ -37,6 +37,7 @@
 
 #include <atomic>
 #include <memory>
+#include <set>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -162,6 +163,16 @@ private:
     bool network_plugin_ready {false};
 
     json m_ProfileJson;
+    // MKP: the add-printer page shows only the MKPSupport machines (plus the
+    // generic Klipper model) until the user asks for other printers. All preset
+    // data stays loaded; this only decides what the page is served.
+    bool m_show_all_vendors{false};
+    // True while the in-memory profile holds only the vendors of the first
+    // screen; the full set is then built when the user asks for it.
+    bool m_catalog_loading{false};
+    json wizard_profile_json() const;
+    void load_all_vendor_families();
+    void start_check_new_vendors(const std::set<std::string> &system_vendors, json response);
     json m_OrcaFilaList;
     std::string m_OrcaFilaLibPath;
 

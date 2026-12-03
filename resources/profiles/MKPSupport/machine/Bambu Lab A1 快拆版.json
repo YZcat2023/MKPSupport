@@ -1,0 +1,14 @@
+{
+    "type":  "machine_model",
+    "name":  "Bambu Lab A1 快拆版",
+    "nozzle_diameter":  "0.4;0.2;0.6;0.8",
+    "url":  "http://www.bambulab.com/Parameters/printer_model/Bambu Lab X1.json",
+    "bed_model":  "bbl-3dp-X1.stl",
+    "bed_texture":  "bbl-3dp-logo.svg",
+    "default_bed_type":  "Textured PEI Plate",
+    "support_side_panel_fan":  "false",
+    "family":  "BBL-3DP",
+    "machine_tech":  "FFF",
+    "model_id":  "N2S-F",
+    "default_materials":  "Generic PLA @System;Generic PETG @System;Generic ABS @System;Generic TPU @System;Generic ASA @System;Generic PC @System;Generic PA @System;Generic PA-CF @System;Generic PLA-CF @System;Generic PVA @System"
+}

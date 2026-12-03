@@ -1,0 +1,41 @@
+{
+    "type": "machine",
+    "name": "Bambu Lab A1 mini 标准版 0.2 nozzle",
+    "inherits": "Bambu Lab A1 mini 标准版 0.4 nozzle",
+    "from": "system",
+    "setting_id": "MKPA1MS-02",
+    "instantiation": "true",
+    "nozzle_diameter": [
+        "0.2"
+    ],
+    "printer_model": "Bambu Lab A1 mini 标准版",
+    "printer_variant": "0.2",
+    "default_filament_profile": [
+        "Bambu PLA Basic @BBL A1M 0.2 nozzle"
+    ],
+    "default_print_profile": "MKPProcess A1 mini",
+    "max_layer_height": [
+        "0.14"
+    ],
+    "min_layer_height": [
+        "0.04"
+    ],
+    "retraction_length": [
+        "0.4"
+    ],
+    "upward_compatible_machine": [
+        "Bambu Lab P1S 0.2 nozzle",
+        "Bambu Lab P1P 0.2 nozzle",
+        "Bambu Lab X1 0.2 nozzle",
+        "Bambu Lab X1 Carbon 0.2 nozzle",
+        "Bambu Lab X1E 0.2 nozzle",
+        "Bambu Lab A1 0.2 nozzle",
+        "Bambu Lab H2D 0.2 nozzle",
+        "Bambu Lab H2D Pro 0.2 nozzle",
+        "Bambu Lab H2S 0.2 nozzle",
+        "Bambu Lab P2S 0.2 nozzle",
+        "Bambu Lab H2C 0.2 nozzle",
+        "Bambu Lab X2D 0.2 nozzle",
+        "Bambu Lab A2L 0.2 nozzle"
+    ]
+}
